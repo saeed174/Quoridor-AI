@@ -1,0 +1,51 @@
+{
+  "engine_source": "tests.mock_engine (parallel-dev mock)",
+  "total_benchmark_seconds": 383.59,
+  "pruning_benchmark": null,
+  "iterative_deepening_benchmark": null,
+  "weight_sensitivity_demo": null,
+  "tournaments": [
+    {
+      "matchup": "hard vs random",
+      "games": 50,
+      "wins_a": 50,
+      "wins_b": 0,
+      "draws": 0,
+      "win_rate_a_pct": 100.0,
+      "win_rate_b_pct": 0.0,
+      "a_wins_as_p0": 25,
+      "a_wins_as_p1": 25,
+      "avg_plies": 23.22,
+      "hard_avg_depth": 3.2,
+      "hard_max_move_seconds": 0.3049,
+      "hard_time_violations": 0
+    },
+    {
+      "matchup": "hard vs greedy",
+      "games": 50,
+      "wins_a": 50,
+      "wins_b": 0,
+      "draws": 0,
+      "win_rate_a_pct": 100.0,
+      "win_rate_b_pct": 0.0,
+      "a_wins_as_p0": 25,
+      "a_wins_as_p1": 25,
+      "avg_plies": 15.18,
+      "hard_avg_depth": 3.04,
+      "hard_max_move_seconds": 0.2997,
+      "hard_time_violations": 0
+    },
+    {
+      "matchup": "medium vs easy",
+      "games": 50,
+      "wins_a": 50,
+      "wins_b": 0,
+      "draws": 0,
+      "win_rate_a_pct": 100.0,
+      "win_rate_b_pct": 0.0,
+      "a_wins_as_p0": 25,
+      "a_wins_as_p1": 25,
+      "avg_plies": 18.78
+    }
+  ]
+}

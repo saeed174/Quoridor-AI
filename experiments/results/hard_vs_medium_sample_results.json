@@ -1,0 +1,24 @@
+{
+  "engine_source": "tests.mock_engine (parallel-dev mock)",
+  "total_benchmark_seconds": 179.98,
+  "pruning_benchmark": null,
+  "iterative_deepening_benchmark": null,
+  "weight_sensitivity_demo": null,
+  "tournaments": [
+    {
+      "matchup": "hard vs medium",
+      "games": 10,
+      "wins_a": 9,
+      "wins_b": 1,
+      "draws": 0,
+      "win_rate_a_pct": 90.0,
+      "win_rate_b_pct": 10.0,
+      "a_wins_as_p0": 4,
+      "a_wins_as_p1": 5,
+      "avg_plies": 68.2,
+      "hard_avg_depth": 5.48,
+      "hard_max_move_seconds": 0.4316,
+      "hard_time_violations": 0
+    }
+  ]
+}

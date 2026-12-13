@@ -1,0 +1,145 @@
+{
+  "engine_source": "tests.mock_engine (parallel-dev mock)",
+  "total_benchmark_seconds": 98.58,
+  "pruning_benchmark": {
+    "positions_tested": 24,
+    "depth": 3,
+    "max_wall_candidates": 8,
+    "exact_score_matches": 24,
+    "plain_minimax": {
+      "avg_nodes": 1526.79,
+      "avg_elapsed_seconds": 0.2787
+    },
+    "plain_alpha_beta": {
+      "avg_nodes": 390.54,
+      "avg_cutoffs": 33.29,
+      "avg_elapsed_seconds": 0.0898,
+      "reduction_vs_minimax_pct": 74.42
+    },
+    "alpha_beta_move_ordering": {
+      "avg_nodes": 220.71,
+      "avg_cutoffs": 25.33,
+      "avg_elapsed_seconds": 0.0597,
+      "reduction_vs_minimax_pct": 85.54,
+      "reduction_vs_plain_ab_pct": 43.49
+    },
+    "alpha_beta_ordering_and_tt": {
+      "avg_nodes": 220.71,
+      "avg_cutoffs": 25.33,
+      "avg_elapsed_seconds": 0.0585,
+      "reduction_vs_minimax_pct": 85.54,
+      "reduction_vs_plain_ab_pct": 43.49
+    }
+  },
+  "iterative_deepening_benchmark": {
+    "hard_ai_enhanced": {
+      "positions_tested": 24,
+      "time_limit_seconds": 2.0,
+      "avg_completed_depth": 5.25,
+      "min_completed_depth": 1,
+      "max_completed_depth": 20,
+      "avg_nodes": 7733.62,
+      "avg_cutoffs": 1323,
+      "avg_elapsed_seconds": 1.7609,
+      "max_elapsed_seconds": 1.9216,
+      "time_limit_violations": 0
+    },
+    "plain_alpha_beta_id": {
+      "positions_tested": 24,
+      "time_limit_seconds": 2.0,
+      "avg_completed_depth": 4.25,
+      "min_completed_depth": 1,
+      "max_completed_depth": 12,
+      "avg_nodes": 20365.17,
+      "avg_cutoffs": 3952.92,
+      "avg_elapsed_seconds": 1.8405,
+      "max_elapsed_seconds": 1.9229,
+      "time_limit_violations": 0
+    },
+    "depth_gain_from_innovations": 1.0
+  },
+  "weight_sensitivity_demo": {
+    "state": {
+      "pawns": [
+        [
+          5,
+          1
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "walls": [
+        [
+          "H",
+          2,
+          2
+        ]
+      ],
+      "walls_left": [
+        8,
+        8
+      ],
+      "current_player": 0
+    },
+    "default_weights": {
+      "path_diff": 10.0,
+      "wall_diff": 5.5,
+      "closeness_diff": 18.0,
+      "mobility_diff": 1.2,
+      "center_diff": 0.4,
+      "jump_advantage": 5.0,
+      "tempo": 2.0
+    },
+    "default_choice": {
+      "action": [
+        "WALL",
+        "H",
+        2,
+        4
+      ],
+      "depth3_score": 13.95
+    },
+    "modified_weights": {
+      "path_diff": 10.0,
+      "wall_diff": 25.0,
+      "closeness_diff": 18.0,
+      "mobility_diff": 1.2,
+      "center_diff": 0.4,
+      "jump_advantage": 5.0,
+      "tempo": 2.0
+    },
+    "modified_choice": {
+      "action": [
+        "MOVE",
+        4,
+        1
+      ],
+      "depth3_score": 18.3
+    },
+    "post_wall_features": {
+      "path_diff": 3.0,
+      "wall_diff": -1.0,
+      "closeness_diff": 0.05555555555555555,
+      "mobility_diff": 1.0,
+      "center_diff": -3.0,
+      "jump_advantage": 0.0,
+      "tempo": -1.0
+    },
+    "post_move_features": {
+      "path_diff": 2.0,
+      "wall_diff": 0.0,
+      "closeness_diff": 0.05714285714285716,
+      "mobility_diff": 0.0,
+      "center_diff": -3.0,
+      "jump_advantage": 0.0,
+      "tempo": -1.0
+    },
+    "static_eval_default_after_wall": 23.5,
+    "static_eval_default_after_move": 17.83,
+    "static_eval_modified_after_wall": 4.0,
+    "static_eval_modified_after_move": 17.83
+  },
+  "tournaments": []
+}
