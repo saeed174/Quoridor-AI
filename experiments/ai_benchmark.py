@@ -45,15 +45,11 @@ from ai.minimax import DEFAULT_MINIMAX_WALL_CANDIDATES, minimax_search_with_scor
 
 
 def _load_api(use_mock: bool) -> tuple[GameAPI, GameState, str]:
-    """Load authoritative game.rules + pathfinding.bfs or fall back to tests.mock_engine."""
+    """Require the integrated engine unless the caller explicitly requests a mock."""
     if not use_mock:
-        try:
-            api = resolve_game_api()
-            from game import rules as game_rules
+        from game import rules as game_rules
 
-            return api, game_rules.initial_state(), "game.rules + pathfinding.bfs"
-        except RuntimeError:
-            pass
+        return resolve_game_api(), game_rules.initial_state(), "game.rules + pathfinding.bfs"
 
     from tests.mock_engine import create_mock_api, initial_state
 
@@ -68,11 +64,11 @@ def generate_benchmark_positions(api: GameAPI, start_state: GameState, count: in
     # Include curated tactical mid-game and endgame positions
     curated = [
         GameState(((4, 4), (3, 4)), frozenset({("H", 2, 3)}), (9, 10), PLAYER_0),
-        GameState(((5, 1), (2, 4)), frozenset({("H", 2, 2)}), (8, 8), PLAYER_0),
-        GameState(((3, 4), (5, 4)), frozenset({("H", 2, 3), ("H", 5, 4)}), (8, 8), PLAYER_1),
-        GameState(((2, 2), (6, 6)), frozenset({("H", 1, 1), ("V", 1, 2), ("H", 6, 5)}), (6, 7), PLAYER_0),
-        GameState(((4, 4), (4, 5)), frozenset({("V", 3, 4), ("H", 4, 4)}), (5, 5), PLAYER_1),
-        GameState(((2, 4), (6, 4)), frozenset({("H", 1, 3), ("H", 1, 5), ("H", 6, 3)}), (0, 0), PLAYER_0),
+        GameState(((5, 1), (2, 4)), frozenset({("H", 2, 2)}), (9, 10), PLAYER_0),
+        GameState(((3, 4), (5, 4)), frozenset({("H", 2, 3), ("H", 5, 4)}), (9, 9), PLAYER_1),
+        GameState(((2, 2), (6, 6)), frozenset({("H", 1, 1), ("V", 1, 2), ("H", 6, 5)}), (8, 9), PLAYER_0),
+        GameState(((4, 4), (4, 5)), frozenset({("V", 3, 4), ("H", 4, 4)}), (9, 9), PLAYER_1),
+        GameState(((2, 4), (6, 4)), frozenset({("H", 1, 3), ("H", 1, 5), ("H", 6, 3)}), (9, 8), PLAYER_0),
     ]
     for st in curated:
         if not api.is_terminal(st) and st not in seen:
@@ -273,7 +269,7 @@ def run_weight_sensitivity_demo(api: GameAPI) -> dict:
     state = GameState(
         pawns=((5, 1), (2, 4)),
         walls=frozenset({("H", 2, 2)}),
-        walls_left=(8, 8),
+        walls_left=(9, 10),
         current_player=PLAYER_0,
     )
     alt_weights = EvaluationWeights(
@@ -332,6 +328,7 @@ def play_match(
     hard_time_limit: float = HARD_TIME_LIMIT_SECONDS,
     max_plies: int = 200,
     seed: int = 2026,
+    game_log: list[dict] | None = None,
 ) -> dict:
     """Run ``games`` alternating-side matches between ``level_a`` and ``level_b``."""
     wins_a = 0
@@ -345,6 +342,9 @@ def play_match(
     hard_violations = 0
 
     for game_idx in range(games):
+        started = time.perf_counter()
+        previous_violations = hard_violations
+        moves = []
         a_is_p0 = (game_idx % 2 == 0)
         p0_level = level_a if a_is_p0 else level_b
         p1_level = level_b if a_is_p0 else level_a
@@ -369,11 +369,18 @@ def play_match(
                 if res.elapsed_seconds > hard_time_limit:
                     hard_violations += 1
             state = api.apply_action(state, res.action)
+            if game_log is not None:
+                moves.append((res.action, res.completed_depth, round(res.elapsed_seconds, 6)))
             if state.winner is not None:
                 winner = state.winner
                 break
 
         plies_list.append(plies)
+        if game_log is not None:
+            game_log.append(dict(p0=p0_level, p1=p1_level, seed=seed + game_idx,
+                                 winner=winner, moves=moves,
+                                 elapsed=round(time.perf_counter() - started, 4),
+                                 violations=hard_violations - previous_violations))
         if winner is None:
             draws += 1
         elif (winner == PLAYER_0 and a_is_p0) or (winner == PLAYER_1 and not a_is_p0):
