@@ -1,3 +1,0 @@
-# Saeed's AI module (ai/) and core/ use only the Python 3.10+ standard library
-# (zero external dependencies required for AI evaluation, search, and unit tests).
-# Team members may add GUI or charting libraries below (e.g., pygame, matplotlib, pytest).
