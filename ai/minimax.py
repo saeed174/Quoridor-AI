@@ -52,7 +52,20 @@ def score_wall_relevance(
     penalizing walls that obstruct the active player's own shortest path.
     """
     mover = state.current_player
-    opponent = 1 - mover
+    board_size = state.board_size
+    if state.num_players == 2:
+        opponent = 1 - mover
+    else:
+        # In 4-player mode, prioritize disrupting the rival closest to winning.
+        opponents = [p for p in range(state.num_players) if p != mover]
+        opponent = min(
+            opponents,
+            key=lambda p: (
+                api.shortest_path_length(state, p)
+                if api.shortest_path_length(state, p) is not None
+                else 999
+            ),
+        )
     my_pos = state.pawns[mover]
     opp_pos = state.pawns[opponent]
 
@@ -64,13 +77,13 @@ def score_wall_relevance(
     opp_path_bonus: dict[Wall, float] = {}
     for idx in range(len(opp_path) - 1):
         edge_bonus = max(25.0, 120.0 - idx * 6.0)
-        for wall in walls_for_edge(opp_path[idx], opp_path[idx + 1]):
+        for wall in walls_for_edge(opp_path[idx], opp_path[idx + 1], board_size):
             opp_path_bonus[wall] = opp_path_bonus.get(wall, 0.0) + edge_bonus
 
     # Track walls that cut our own shortest path so we avoid self-sabotage.
     my_path_walls: set[Wall] = set()
     for idx in range(len(my_path) - 1):
-        for wall in walls_for_edge(my_path[idx], my_path[idx + 1]):
+        for wall in walls_for_edge(my_path[idx], my_path[idx + 1], board_size):
             my_path_walls.add(wall)
 
     # Precompute anchor coordinates near existing walls to reward barrier extensions.

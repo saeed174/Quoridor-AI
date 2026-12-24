@@ -13,10 +13,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Callable, Protocol
 
-from core.board_geometry import is_edge_blocked, is_in_bounds
+from core.board_geometry import (
+    goal_direction,
+    is_edge_blocked,
+    is_goal_cell,
+    is_in_bounds,
+)
 from core.constants import (
-    BOARD_SIZE,
-    GOAL_ROWS,
     PLAYER_0,
     PLAYER_1,
     TERMINAL_WIN_SCORE,
@@ -226,40 +229,37 @@ DEFAULT_WEIGHTS = EvaluationWeights()
 def _pawn_open_exits(state: GameState, pos: Position) -> int:
     """Count orthogonal unblocked neighboring cells for ``pos`` (in 0..4)."""
     r, c = pos
+    board_size = state.board_size
     exits = 0
     for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
         nr, nc = r + dr, c + dc
-        if is_in_bounds(nr, nc) and not is_edge_blocked(state.walls, pos, (nr, nc)):
+        if is_in_bounds(nr, nc, board_size) and not is_edge_blocked(state.walls, pos, (nr, nc)):
             exits += 1
     return exits
 
 
 def _forward_jump_signal(state: GameState, player: int) -> float:
     """Return +1 if ``player`` has an immediate forward jump on turn, -1 if opponent does, else 0."""
-    p0, p1 = state.pawns
-    if abs(p0[0] - p1[0]) + abs(p0[1] - p1[1]) != 1:
-        return 0.0
-    if is_edge_blocked(state.walls, p0, p1):
-        return 0.0
-
+    board_size = state.board_size
     mover = state.current_player
-    other = 1 - mover
     mover_pos = state.pawns[mover]
-    other_pos = state.pawns[other]
-
-    # Direction of straight jump over opponent
-    dr = other_pos[0] - mover_pos[0]
-    dc = other_pos[1] - mover_pos[1]
-    desired_dr = -1 if mover == PLAYER_0 else 1
-
-    # Only reward a straight jump that moves directly toward the mover's goal row
-    if dr != desired_dr or dc != 0:
+    desired_dr, desired_dc = goal_direction(mover)
+    adj_pos = (mover_pos[0] + desired_dr, mover_pos[1] + desired_dc)
+    if not is_in_bounds(adj_pos[0], adj_pos[1], board_size):
         return 0.0
 
-    land_pos = (other_pos[0] + dr, other_pos[1] + dc)
-    if not is_in_bounds(land_pos[0], land_pos[1]):
+    other_pawns = {pos for idx, pos in enumerate(state.pawns) if idx != mover}
+    if adj_pos not in other_pawns:
         return 0.0
-    if is_edge_blocked(state.walls, other_pos, land_pos):
+    if is_edge_blocked(state.walls, mover_pos, adj_pos):
+        return 0.0
+
+    land_pos = (adj_pos[0] + desired_dr, adj_pos[1] + desired_dc)
+    if not is_in_bounds(land_pos[0], land_pos[1], board_size):
+        return 0.0
+    if land_pos in other_pawns:
+        return 0.0
+    if is_edge_blocked(state.walls, adj_pos, land_pos):
         return 0.0
 
     return 1.0 if mover == player else -1.0
@@ -274,36 +274,63 @@ def evaluate_features(
     """Compute the raw (unweighted) heuristic features from ``player``'s perspective.
 
     Useful for unit testing, weight tuning, and illustrating feature contributions
-    in the project report.
+    in the project report. Preserves exact 2-player zero-sum anti-symmetry and
+    generalizes cleanly to 4-player mode and custom board sizes.
     """
-    if player not in (PLAYER_0, PLAYER_1):
-        raise ValueError(f"player must be 0 or 1, got {player!r}")
+    num_players = state.num_players
+    if not isinstance(player, int) or isinstance(player, bool) or not (0 <= player < num_players):
+        raise ValueError(f"player must be in 0..{num_players - 1}, got {player!r}")
 
     resolved_api = resolve_game_api(api)
-    opponent = 1 - player
-
     my_dist = resolved_api.shortest_path_length(state, player)
-    opp_dist = resolved_api.shortest_path_length(state, opponent)
-
-    if my_dist is None or opp_dist is None:
-        # Defensive guard: legal Quoridor states always maintain a path for both players.
-        path_diff = 0.0 if my_dist == opp_dist else (-50.0 if my_dist is None else 50.0)
-        closeness_diff = 0.0
-    else:
-        path_diff = float(opp_dist - my_dist)
-        closeness_diff = (1.0 / (my_dist + 1.0)) - (1.0 / (opp_dist + 1.0))
-
-    wall_diff = float(state.walls_left[player] - state.walls_left[opponent])
-
     my_pos = state.pawns[player]
-    opp_pos = state.pawns[opponent]
+    center = state.board_size // 2
 
-    mobility_diff = float(_pawn_open_exits(state, my_pos) - _pawn_open_exits(state, opp_pos))
+    if num_players == 2:
+        opponent = 1 - player
+        opp_dist = resolved_api.shortest_path_length(state, opponent)
 
-    center_col = BOARD_SIZE // 2  # 4 on a 9x9 board
-    my_center = center_col - abs(my_pos[1] - center_col)
-    opp_center = center_col - abs(opp_pos[1] - center_col)
-    center_diff = float(my_center - opp_center)
+        if my_dist is None or opp_dist is None:
+            # Defensive guard: legal Quoridor states always maintain a path for all players.
+            path_diff = 0.0 if my_dist == opp_dist else (-50.0 if my_dist is None else 50.0)
+            closeness_diff = 0.0
+        else:
+            path_diff = float(opp_dist - my_dist)
+            closeness_diff = (1.0 / (my_dist + 1.0)) - (1.0 / (opp_dist + 1.0))
+
+        wall_diff = float(state.walls_left[player] - state.walls_left[opponent])
+        opp_pos = state.pawns[opponent]
+        mobility_diff = float(_pawn_open_exits(state, my_pos) - _pawn_open_exits(state, opp_pos))
+
+        my_center = center - abs(my_pos[1] - center)
+        opp_center = center - abs(opp_pos[1] - center)
+        center_diff = float(my_center - opp_center)
+    else:
+        # 4-player paranoid evaluation: measure race against the closest opponent.
+        opponents = [p for p in range(num_players) if p != player]
+        opp_dists = [resolved_api.shortest_path_length(state, p) for p in opponents]
+        valid_opp_dists = [d for d in opp_dists if d is not None]
+        best_opp_dist = min(valid_opp_dists) if valid_opp_dists else None
+
+        if my_dist is None or best_opp_dist is None:
+            path_diff = 0.0 if my_dist == best_opp_dist else (-50.0 if my_dist is None else 50.0)
+            closeness_diff = 0.0
+        else:
+            path_diff = float(best_opp_dist - my_dist)
+            closeness_diff = (1.0 / (my_dist + 1.0)) - (1.0 / (best_opp_dist + 1.0))
+
+        avg_opp_walls = sum(state.walls_left[p] for p in opponents) / len(opponents)
+        wall_diff = float(state.walls_left[player] - avg_opp_walls)
+
+        avg_opp_exits = sum(_pawn_open_exits(state, state.pawns[p]) for p in opponents) / len(opponents)
+        mobility_diff = float(_pawn_open_exits(state, my_pos) - avg_opp_exits)
+
+        def _axis_center(pos: Position, p: int) -> float:
+            axis_coord = pos[1] if p in (PLAYER_0, PLAYER_1) else pos[0]
+            return float(center - abs(axis_coord - center))
+
+        avg_opp_center = sum(_axis_center(state.pawns[p], p) for p in opponents) / len(opponents)
+        center_diff = _axis_center(my_pos, player) - avg_opp_center
 
     jump_advantage = _forward_jump_signal(state, player)
     tempo = 1.0 if state.current_player == player else -1.0
@@ -330,7 +357,7 @@ def evaluate(
 
     Args:
         state: Immutable Quoridor GameState.
-        player: Player index (0 or 1) whose perspective determines the sign.
+        player: Player index whose perspective determines the sign.
         weights: Optional custom EvaluationWeights (defaults to DEFAULT_WEIGHTS).
         api: Optional GameAPI override (defaults to game.rules + pathfinding.bfs).
 
@@ -338,16 +365,17 @@ def evaluate(
         Heuristic score where higher values favor ``player``. Terminal wins return
         +TERMINAL_WIN_SCORE and terminal losses return -TERMINAL_WIN_SCORE.
     """
-    if player not in (PLAYER_0, PLAYER_1):
-        raise ValueError(f"player must be 0 or 1, got {player!r}")
+    num_players = state.num_players
+    if not isinstance(player, int) or isinstance(player, bool) or not (0 <= player < num_players):
+        raise ValueError(f"player must be in 0..{num_players - 1}, got {player!r}")
 
-    # Check winner directly from GameState (or goal row) before calling pathfinding.
+    # Check winner directly from GameState (or goal edge) before calling pathfinding.
     winner = state.winner
     if winner is None:
-        if state.pawns[PLAYER_0][0] == GOAL_ROWS[PLAYER_0]:
-            winner = PLAYER_0
-        elif state.pawns[PLAYER_1][0] == GOAL_ROWS[PLAYER_1]:
-            winner = PLAYER_1
+        for idx, pos in enumerate(state.pawns):
+            if is_goal_cell(pos, idx, state.board_size):
+                winner = idx
+                break
 
     if winner is not None:
         return TERMINAL_WIN_SCORE if winner == player else -TERMINAL_WIN_SCORE

@@ -11,7 +11,18 @@ WALL_GRID_SIZE: int = 8  # Valid wall anchors satisfy 0 <= row, col <= 7
 # Player identifiers and starting/goal layout
 PLAYER_0: int = 0
 PLAYER_1: int = 1
+PLAYER_2: int = 2
+PLAYER_3: int = 3
 INITIAL_WALLS_PER_PLAYER: int = 10
+
+# Bonus configuration limits (custom board sizes, wall counts, and 4-player mode)
+SUPPORTED_BOARD_SIZES: tuple[int, ...] = (5, 7, 9, 11)
+MIN_BOARD_SIZE: int = 5
+MAX_BOARD_SIZE: int = 11
+MIN_WALLS_PER_PLAYER: int = 0
+MAX_WALLS_PER_PLAYER: int = 20
+SUPPORTED_PLAYER_COUNTS: tuple[int, ...] = (2, 4)
+DEFAULT_WALLS_BY_PLAYERS: dict[int, int] = {2: 10, 4: 5}
 
 # Canonical (row, col) positions: Player 0 starts bottom center and moves toward row 0;
 # Player 1 starts top center and moves toward row 8.

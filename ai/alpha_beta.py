@@ -20,14 +20,16 @@ import math
 import time
 from dataclasses import dataclass
 
+from core.board_geometry import goal_distance_estimate, is_goal_cell
 from core.constants import (
     ACTION_MOVE,
-    GOAL_ROWS,
     HARD_MAX_ITERATIVE_DEPTH,
     HARD_TIME_LIMIT_SECONDS,
     HARD_TIME_SAFETY_MARGIN,
     MATE_SCORE_THRESHOLD,
     MEDIUM_SEARCH_DEPTH,
+    PLAYER_0,
+    PLAYER_1,
     TERMINAL_WIN_SCORE,
 )
 from core.models import Action, GameState, SearchResult
@@ -118,8 +120,10 @@ def order_actions(
         return list(candidates)
 
     mover = state.current_player
-    goal_row = GOAL_ROWS[mover]
+    board_size = state.board_size
+    center = board_size // 2
     my_pos = state.pawns[mover]
+    cur_goal_dist = goal_distance_estimate(my_pos, mover, board_size)
     my_path = api.shortest_path(state, mover) or []
     next_path_cell = my_path[1] if len(my_path) >= 2 else None
 
@@ -150,18 +154,18 @@ def order_actions(
 
         if action[0] == ACTION_MOVE:
             dest_r, dest_c = action[1], action[2]  # type: ignore[index]
-            if dest_r == goal_row:
+            if is_goal_cell((dest_r, dest_c), mover, board_size):
                 score += 50_000.0
             if next_path_cell is not None and (dest_r, dest_c) == next_path_cell:
                 score += 1_200.0
 
-            # Measure step progress toward goal row (positive = closer; jumps give +2)
-            cur_goal_dist = abs(my_pos[0] - goal_row)
-            new_goal_dist = abs(dest_r - goal_row)
+            # Measure step progress toward goal edge (positive = closer; jumps give +2)
+            new_goal_dist = goal_distance_estimate((dest_r, dest_c), mover, board_size)
             progress = cur_goal_dist - new_goal_dist
             score += 600.0 + progress * 250.0
-            # Slight preference for staying closer to the central column
-            score -= abs(dest_c - 4) * 5.0
+            # Slight preference for staying closer to the central lane
+            lane_coord = dest_c if mover in (PLAYER_0, PLAYER_1) else dest_r
+            score -= abs(lane_coord - center) * 5.0
         else:
             # Tactical wall score (walls blocking opp shortest path start around +120..+180)
             score += wall_scores.get(action, 0.0) * 6.0
