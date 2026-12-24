@@ -3,7 +3,7 @@
 A complete Python implementation of the strategy board game **Quoridor** with a Tkinter graphical interface, an immutable rules engine, BFS pathfinding and wall validation, a classical AI opponent built on **Minimax**, **Alpha-Beta Pruning**, **Improved Move Ordering**, **Transposition Table**, and **Iterative Deepening** (strictly `≤ 2.0s` per move), plus **all Section 5 bonus features**: **Save/Load**, **Undo/Redo**, **4-Player Mode**, **Custom Board Sizes & Wall Counts**, and **AI Innovations**.
 
 - **Repository**: https://github.com/saeed174/Quoridor-AI
-- **Demo Video**: https://drive.google.com/file/d/1ef_DGIhsyRQPdXVaX1K4x1IL1sYImt4e/view?usp=sharing
+- **Demo Video**: https://drive.google.com/file/d/1eBrcxNd55B93arglWQN-_HkPkQBh7WU6/view?usp=sharing
 - **Project Report**: [docs/report/Quoridor_AI_Report.pdf](docs/report/Quoridor_AI_Report.pdf)
 
 ---
@@ -56,7 +56,7 @@ A complete Python implementation of the strategy board game **Quoridor** with a 
 
 ## Screenshots & Demo Video
 
-- **Demo Video (Google Drive)**: [Watch the Quoridor AI Demo Video](https://drive.google.com/file/d/1ef_DGIhsyRQPdXVaX1K4x1IL1sYImt4e/view?usp=sharing)
+- **Demo Video (Google Drive)**: [Watch the Quoridor AI Demo Video](https://drive.google.com/file/d/1eBrcxNd55B93arglWQN-_HkPkQBh7WU6/view?usp=sharing)
 
 ### Main Menu (2P / 4P Modes, AI Difficulty, Custom Board Size & Wall Count, Load Game)
 ![Main Menu](docs/screenshots/menu.png)
